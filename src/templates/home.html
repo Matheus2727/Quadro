@@ -25,8 +25,8 @@
                 <hr>
                 <h4>Comandos:</h4>
                 <form method="GET" action="/login">
-                    <button class="btn btn-success my-2">Adicionar Fotos</button>
                 </form>
+                    <button class="btn btn-success my-2" onclick="autenticarGoogle()">Adicionar Fotos</button>
                 <form action="/editTagsFotos" method="GET">
                     <button class="btn btn-primary my-2">Editar Registro</button>
                 </form>
@@ -64,6 +64,24 @@
 
 
 
+    <script>
+        async function autenticarGoogle() {
+            try {
+                const response = await fetch('/auth/start');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error('Erro ao iniciar autenticação');
+                }
+
+                window.open(data.authorization_url, '_blank');
+
+            } catch (error) {
+                console.error(error);
+                alert('Não foi possível iniciar a autenticação.');
+            }
+        }
+    </script>
 
     <script>
         const btnCats = [...document.getElementsByClassName("btnCat")];

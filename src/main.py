@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, session
+from flask import Flask, render_template, request, redirect, session, jsonify
 from werkzeug.security import check_password_hash
 import sqlite3
 import os
@@ -14,6 +14,9 @@ app = Flask(__name__)
 app.secret_key = "Ss123$%¨"
 PHOTOS_FOLDER = Path('src') / 'static' / 'DB.db'
 lista_photos = []
+
+flow = None
+creds = None
 
 def get_db():
     db_path = Path('DB') / 'DB.db'
@@ -85,9 +88,10 @@ def cancelar():
     shuffle()
     return redirect("/")
 
-@app.route("/login", methods=["GET"])
+@app.route('/auth/start')
 def login():
     import auth
+    global flow
     #return render_template("login.html", url="")
     CLIENT_ID = auth.CLIENT_ID
     CLIENT_SECRET = auth.CLIENT_SECRET
@@ -100,13 +104,22 @@ def login():
                 "auth_uri": "https://accounts.google.com/o/oauth2/auth",
                 "token_uri": "https://oauth2.googleapis.com/token",
                 "redirect_uris": [
-                    "http://localhost"
+                    "http://quadro.local:5000/auth/callback"
                 ]
             }
         },
         SCOPES
     )
-    credentials = flow.run_local_server(port=0)
+    authorization_url, state = flow.authorization_url(
+        access_type='offline',
+        prompt='consent'
+    )
+
+    return jsonify({
+        'authorization_url': authorization_url,
+        'state': state
+    })
+    """credentials = flow.run_local_server(port=0, open_browser=False)
     session["credentials_token"] = credentials.token
     headers = {
         "Authorization": f"Bearer {credentials.token}",
@@ -127,7 +140,22 @@ def login():
     print(picker_uri)
 
     session["session_google"] = session_google
-    return render_template("login.html", url=picker_uri)
+    return render_template("login.html", url=picker_uri)"""
+
+@app.route('/auth/callback')
+def auth_callback():
+    global flow, creds
+
+    flow.fetch_token(
+        authorization_response=request.url
+    )
+
+    creds = flow.credentials
+
+    return """
+    <h2>Autenticação concluída!</h2>
+    Você já pode fechar esta aba.
+    """
 
 @app.route("/picker", methods=["GET"])
 def picker():
