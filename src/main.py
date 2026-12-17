@@ -110,6 +110,7 @@ def login():
         },
         SCOPES
     )
+    flow.redirect_uri = 'http://quadro.local:5000/auth/callback'
     authorization_url, state = flow.authorization_url(
         access_type='offline',
         prompt='consent'
